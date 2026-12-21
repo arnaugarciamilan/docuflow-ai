@@ -171,6 +171,9 @@ class GeminiMetadata(BaseModel):
     invoice_number: str | None = Field(description="Número de factura")
     iban: str | None = Field(description="IBAN de pago")
     nif_cif: str | None = Field(description="NIF o CIF del emisor")
+    withholding_amount: float | None = Field(
+        description="Retención de IRPF que se resta del total, en positivo"
+    )
     skills: list[str] | None = Field(description="Competencias, solo en currículums")
     years_experience: float | None = Field(
         description="Años de experiencia profesional, solo en currículums"
@@ -380,6 +383,17 @@ class DocumentFilters(BaseModel):
         ):
             raise ValueError("min_amount no puede ser mayor que max_amount.")
         return self
+
+
+class DocumentListQuery(DocumentFilters):
+    page: int = Field(default=1, ge=1)
+    page_size: int = Field(default=20, ge=1, le=100)
+    sort: Literal["created_at", "document_date", "amount", "confidence_score"] = "created_at"
+    order: Literal["asc", "desc"] = "desc"
+
+
+class ExportQuery(DocumentFilters):
+    format: Literal["csv", "xlsx"] = "xlsx"
 
 
 # ---------------------------------------------------------------------------
