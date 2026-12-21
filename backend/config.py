@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     max_upload_mb: int = Field(default=15, ge=1, le=50)
     max_files_per_batch: int = Field(default=20, ge=1, le=100)
 
+    # Pipeline: documentos que se procesan a la vez
+    pipeline_workers: int = Field(default=3, ge=1, le=10)
+
     # Guardrails
     confidence_threshold: float = Field(default=0.78, ge=0.0, le=1.0)
     math_tolerance: float = Field(default=0.05, ge=0.0)
