@@ -1,0 +1,19 @@
+# API
+fastapi~=0.168.4
+uvicorn[standard]~=0.58.0
+python-multipart~=0.0.37
+
+# Configuración y validación
+pydantic~=2.14.4
+pydantic-settings~=2.16.4
+
+# Base de datos
+SQLAlchemy~=2.0.59
+psycopg[binary]~=3.3.10
+
+# IA
+google-genai~=3.12
+
+# Webhooks y exportación
+httpx~=0.29.0
+openpyxl~=3.1.5
