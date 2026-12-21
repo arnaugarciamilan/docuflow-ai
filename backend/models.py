@@ -81,9 +81,17 @@ def json_type() -> Any:
     return JSON().with_variant(JSONB(), "postgresql")
 
 
-def money_type() -> Numeric[float]:
-    """Decimal exacto en la base de datos, expuesto como float en Python."""
-    return Numeric(14, 2, asdecimal=False)
+class Money(TypeDecorator[float]):
+    """Decimal exacto en la base de datos y siempre float en Python.
+
+    SQLite devuelve int cuando el importe no tiene decimales.
+    """
+
+    impl = Numeric(14, 2, asdecimal=False)
+    cache_ok = True
+
+    def process_result_value(self, value: float | None, dialect: Dialect) -> float | None:
+        return None if value is None else float(value)
 
 
 class Document(Base):
@@ -118,9 +126,9 @@ class Document(Base):
     title: Mapped[str | None] = mapped_column(Text)
     entity_name: Mapped[str | None] = mapped_column(Text)
     document_date: Mapped[date | None] = mapped_column(Date, index=True)
-    subtotal: Mapped[float | None] = mapped_column(money_type())
-    tax_amount: Mapped[float | None] = mapped_column(money_type())
-    amount: Mapped[float | None] = mapped_column(money_type())
+    subtotal: Mapped[float | None] = mapped_column(Money)
+    tax_amount: Mapped[float | None] = mapped_column(Money)
+    amount: Mapped[float | None] = mapped_column(Money)
     currency: Mapped[str | None] = mapped_column(String(3))
     category: Mapped[str | None] = mapped_column(Text)
     summary: Mapped[str | None] = mapped_column(Text)
