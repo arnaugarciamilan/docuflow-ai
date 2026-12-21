@@ -31,6 +31,7 @@ flowchart LR
 ```text
 docuflow-ai/
 ├── .gitignore                         Fase 1
+├── ruff.toml                          Fase 2
 ├── docker-compose.yml                 Fase 4
 ├── README.md                          Fase 4
 ├── docs/
@@ -38,6 +39,8 @@ docuflow-ai/
 ├── backend/
 │   ├── .env.example                   Fase 1
 │   ├── requirements.txt               Fase 1
+│   ├── requirements-dev.txt           Fase 2
+│   ├── pytest.ini                     Fase 2
 │   ├── config.py                      Fase 1
 │   ├── database.py                    Fase 1
 │   ├── models.py                      Fase 1
@@ -45,11 +48,16 @@ docuflow-ai/
 │   ├── main.py                        Fase 2
 │   ├── services/
 │   │   ├── __init__.py                Fase 2
+│   │   ├── gemini_client.py           Fase 2  cliente, reintentos y errores
+│   │   ├── pipeline.py                Fase 2  orquesta cada documento
+│   │   ├── storage.py                 Fase 2  validación de archivos
+│   │   ├── document_service.py        Fase 2  consultas compartidas
 │   │   ├── ai_extractor.py            Fase 2
 │   │   ├── guardrails.py              Fase 2
 │   │   ├── agent_service.py           Fase 2
 │   │   ├── automation_service.py      Fase 2
 │   │   └── export_service.py          Fase 2
+│   ├── tests/                         Fase 2
 │   └── uploads/                       Se crea al arrancar
 └── frontend/
     ├── package.json, vite.config.ts, tsconfig.json, index.html      Fase 3
@@ -142,6 +150,11 @@ stateDiagram-v2
 | Claves normalizadas para duplicados | "ACME, S.L." y "Acme SL" son el mismo proveedor. Se recalculan en cada guardado. |
 | Importes en `NUMERIC(14,2)` | Evita que se acumulen errores de coma flotante en las sumas de PostgreSQL. |
 | Euros separados de otras divisas | Sumar divisas distintas daría un total falso. |
+| Retención de IRPF en la validación | Una factura de un profesional suma base + IVA − IRPF. Sin tenerlo en cuenta, todas parecerían erróneas. |
+| Validación en serie | La extracción va en paralelo, pero los guardrails se ejecutan de uno en uno: así se detectan dos facturas iguales del mismo lote. |
+| Tipo de archivo según el contenido | La extensión y el tipo que declara el navegador se pueden falsificar. |
+| Webhooks con protección SSRF | Se bloquean redes privadas y se conecta a la IP ya comprobada, sin seguir redirecciones. |
+| Bucle de herramientas manual | Permite validar argumentos, limitar vueltas y mostrar en la interfaz de dónde sale cada cifra. |
 | Logs independientes | Borrar una regla o un documento no borra su historial de ejecuciones. |
 | Fallback a SQLite configurable | Cómodo en local. En producción conviene `DB_FALLBACK_TO_SQLITE=false` para no repartir datos entre dos bases. |
 
@@ -149,4 +162,7 @@ stateDiagram-v2
 
 - Las tablas se crean con `create_all`, que no modifica tablas existentes. Para evolucionar
   el esquema en producción haría falta añadir Alembic.
+- El pipeline vive en el proceso de la API. Está pensado para un solo proceso de Uvicorn;
+  para escalar haría falta una cola externa. Tras un reinicio, los documentos a medias pasan
+  a error y se pueden reintentar.
 - No hay autenticación: todas las personas que acceden ven los mismos documentos.
