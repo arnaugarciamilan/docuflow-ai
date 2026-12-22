@@ -60,14 +60,18 @@ docuflow-ai/
 │   ├── tests/                         Fase 2
 │   └── uploads/                       Se crea al arrancar
 └── frontend/
-    ├── package.json, vite.config.ts, tsconfig.json, index.html      Fase 3
+    ├── package.json, vite.config.ts, tsconfig*.json, index.html     Fase 3
     └── src/
         ├── main.tsx, App.tsx, index.css                             Fase 3
-        ├── types/, api/, hooks/                                     Fase 3
+        ├── types/, api/, hooks/, lib/, test/                        Fase 3
         └── components/
-            ├── Layout.tsx, UploadDropzone.tsx                       Fase 3
+            ├── Layout.tsx, Toaster.tsx, ui.tsx                      Fase 3
             ├── DocumentsView.tsx, DocumentsTable.tsx                Fase 3
-            ├── SplitReviewModal.tsx                                 Fase 3
+            ├── UploadDropzone.tsx, IngestQueue.tsx                  Fase 3
+            ├── PipelineProgress.tsx, StatusBadge.tsx                Fase 3
+            ├── SplitReviewModal.tsx, DocumentPreview.tsx            Fase 3
+            ├── ReviewForm.tsx, ConfidenceField.tsx                  Fase 3
+            ├── MetadataEditor.tsx                                   Fase 3
             ├── AnalyticsView.tsx                                    Fase 4
             ├── AgentDrawer.tsx                                      Fase 4
             └── AutomationsView.tsx                                  Fase 4
