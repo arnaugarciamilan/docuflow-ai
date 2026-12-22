@@ -59,13 +59,18 @@ def check_invoice_math(document: Document) -> str | None:
     if difference <= get_settings().math_tolerance:
         return None
 
-    formula = f"{subtotal:.2f} + {tax:.2f}"
+    formula = f"{_number(subtotal)} + {_number(tax)}"
     if withholding:
-        formula += f" - {withholding:.2f} de retención"
+        formula += f" - {_number(withholding)} de retención"
     return (
-        f"Los importes no cuadran: {formula} = {expected:.2f}, "
-        f"pero el total es {amount:.2f} (diferencia de {difference:.2f})"
+        f"Los importes no cuadran: {formula} = {_number(expected)}, "
+        f"pero el total es {_number(amount)} (diferencia de {_number(difference)})"
     )
+
+
+def _number(value: float) -> str:
+    """Formato español: 1.234,56."""
+    return f"{value:,.2f}".translate(str.maketrans(",.", ".,"))
 
 
 def _withholding(document: Document) -> float:
@@ -122,7 +127,7 @@ def check_confidence(document: Document) -> str | None:
     score = document.confidence_score or 0.0
     if score >= threshold:
         return None
-    return f"Confianza baja: {score:.0%} (mínimo {threshold:.0%})"
+    return f"Confianza baja: {score * 100:.0f} % (mínimo {threshold * 100:.0f} %)"
 
 
 def check_missing_fields(document: Document) -> str | None:

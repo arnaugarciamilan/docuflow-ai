@@ -14,6 +14,13 @@ def test_invoice_math_tolerance(upload, amount, flagged):
     assert any("no cuadran" in anomaly for anomaly in document["anomalies"]) is flagged
 
 
+def test_amounts_use_spanish_format(upload):
+    assert upload(amount=1200.0)["anomalies"] == [
+        "Los importes no cuadran: 1.000,00 + 210,00 = 1.210,00, "
+        "pero el total es 1.200,00 (diferencia de 10,00)"
+    ]
+
+
 def test_spanish_withholding_is_subtracted(upload):
     document = upload(amount=1060.0, metadata={"withholding_amount": 150.0})
     assert document["status"] == "auto_approved"
