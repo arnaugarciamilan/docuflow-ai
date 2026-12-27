@@ -92,6 +92,22 @@ La aplicación queda en <http://localhost:5173> y la documentación de la API en
 <http://localhost:8000/docs>. Sin PostgreSQL se usa SQLite automáticamente; para usar
 PostgreSQL también en local, arráncalo con `docker compose up -d db`.
 
+## Publicar una demo
+
+El modo demo (`DEMO_MODE=true`) permite enseñar la aplicación sin inicio de sesión. Cada
+visitante trabaja en una copia temporal con documentos de ejemplo, no ve lo que suben los
+demás y tiene un límite de usos de IA. Los datos de los ejemplos están preparados de antemano;
+los documentos que se suben sí pasan por Gemini.
+
+El repositorio incluye un `render.yaml` para el plan gratuito de [Render](https://render.com):
+
+1. En Render, elige **New → Blueprint** y conecta este repositorio.
+2. Escribe tu `GEMINI_API_KEY` cuando la pida. Usa una clave de un proyecto sin facturación.
+3. Pulsa **Deploy Blueprint**. Cada `push` a `main` vuelve a desplegar.
+
+En ese plan el servicio se duerme tras 15 minutos sin visitas y tarda alrededor de un minuto
+en despertar.
+
 ## Configuración
 
 Las opciones están comentadas en [`backend/.env.example`](backend/.env.example). Las más útiles:
@@ -125,7 +141,7 @@ porque borran las tablas al terminar.
 
 ## Límites
 
-- **No hay inicio de sesión.** Es una demo para uso local: no la publiques en internet sin
-  añadir autenticación.
+- **No hay inicio de sesión.** Para publicarla en internet, usa el modo demo o añade
+  autenticación.
 - El pipeline funciona en un solo proceso. Para escalar haría falta una cola externa.
 - Las tablas se crean al arrancar, sin migraciones.

@@ -32,6 +32,8 @@ flowchart LR
 docuflow-ai/
 ├── .gitignore
 ├── ruff.toml
+├── Dockerfile                         imagen única para la demo
+├── render.yaml
 ├── docker-compose.yml
 ├── README.md
 ├── docs/
@@ -47,6 +49,8 @@ docuflow-ai/
 │   ├── models.py
 │   ├── schemas.py
 │   ├── main.py
+│   ├── dependencies.py
+│   ├── demo/                          documentos de ejemplo
 │   ├── services/
 │   │   ├── __init__.py
 │   │   ├── gemini_client.py  cliente, reintentos y errores
@@ -57,6 +61,7 @@ docuflow-ai/
 │   │   ├── guardrails.py
 │   │   ├── agent_service.py
 │   │   ├── automation_service.py
+│   │   ├── demo_service.py
 │   │   └── export_service.py
 │   ├── tests/
 │   └── uploads/                       Se crea al arrancar
@@ -165,6 +170,7 @@ stateDiagram-v2
 | Razonamiento bajo y modelo de reserva | Con el nivel por defecto, Gemini 3.8 Flash agotaba el tiempo de espera (504). |
 | Una petición por archivo desde la interfaz | El avance y los errores de cada archivo son independientes, aunque la API admite lotes. |
 | Estado de la interfaz en la URL | Se puede enlazar un documento abierto y el botón Atrás funciona. |
+| Una base de datos SQLite por visitante en la demo | Aísla a los visitantes sin cuentas ni filtros por usuario, y se borra eliminando un archivo. |
 | Logs independientes | Borrar una regla o un documento no borra su historial de ejecuciones. |
 | Fallback a SQLite configurable | Cómodo en local. En producción conviene `DB_FALLBACK_TO_SQLITE=false` para no repartir datos entre dos bases. |
 
@@ -175,4 +181,6 @@ stateDiagram-v2
 - El pipeline vive en el proceso de la API. Está pensado para un solo proceso de Uvicorn;
   para escalar haría falta una cola externa. Tras un reinicio, los documentos a medias pasan
   a error y se pueden reintentar.
-- No hay autenticación: todas las personas que acceden ven los mismos documentos.
+- No hay autenticación: fuera del modo demo, todas las personas que acceden ven los mismos
+  documentos.
+- Los límites de la demo se cuentan en memoria: se reinician con el servicio.
