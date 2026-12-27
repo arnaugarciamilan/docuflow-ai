@@ -99,3 +99,95 @@ export interface Health {
   gemini_configured: boolean
   gemini_model: string
 }
+
+export interface CurrencyTotal {
+  currency: string
+  total: number
+}
+
+export interface CategorySpend {
+  category: string
+  total: number
+  count: number
+}
+
+export interface Dashboard {
+  kpis: {
+    total_processed: number
+    pending_review: number
+    invoiced_volume_eur: number
+    other_currencies: CurrencyTotal[]
+    automation_rate: number | null
+    estimated_minutes_saved: number
+  }
+  spend_by_category: CategorySpend[]
+  documents_by_type: { document_type: DocumentType; count: number }[]
+}
+
+export type RuleField =
+  | 'document_type'
+  | 'entity_name'
+  | 'category'
+  | 'currency'
+  | 'language'
+  | 'subtotal'
+  | 'tax_amount'
+  | 'amount'
+  | 'confidence_score'
+  | 'needs_review'
+export type RuleOperator = 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'contains'
+
+export interface RuleCondition {
+  field: RuleField
+  operator: RuleOperator
+  value: string | number | boolean
+}
+
+export interface RuleInput {
+  name: string
+  description: string | null
+  is_active: boolean
+  match_mode: 'all' | 'any'
+  conditions: RuleCondition[]
+  action_type: 'webhook' | 'internal_test'
+  webhook_url: string | null
+}
+
+export interface Rule extends RuleInput {
+  id: string
+  last_triggered_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface AutomationLog {
+  id: string
+  rule_id: string | null
+  document_id: string | null
+  rule_name: string
+  document_title: string | null
+  target_url: string
+  payload: Record<string, unknown>
+  success: boolean
+  status_code: number | null
+  response_excerpt: string | null
+  error_message: string | null
+  duration_ms: number | null
+  created_at: string
+}
+
+export interface ChatMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface ToolCall {
+  name: string
+  arguments: Record<string, unknown>
+  result: Record<string, unknown>
+}
+
+export interface AgentAnswer {
+  answer: string
+  tool_calls: ToolCall[]
+}
