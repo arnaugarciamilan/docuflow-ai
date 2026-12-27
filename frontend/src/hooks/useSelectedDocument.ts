@@ -1,28 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback } from 'react'
+import { navigate, useUrlParam } from '../lib/url'
 
-const PARAM = 'doc'
-const read = () => new URLSearchParams(window.location.search).get(PARAM)
-
-/** Documento abierto, guardado en la URL: se puede enlazar y el botón Atrás lo cierra. */
+/** Documento abierto en la revisión. */
 export function useSelectedDocument() {
-  const [selectedId, setSelectedId] = useState(read)
-
-  useEffect(() => {
-    const sync = () => setSelectedId(read())
-    window.addEventListener('popstate', sync)
-    return () => window.removeEventListener('popstate', sync)
-  }, [])
-
-  const select = useCallback((id: string | null) => {
-    const url = new URL(window.location.href)
-    const wasOpen = url.searchParams.has(PARAM)
-    if (id) url.searchParams.set(PARAM, id)
-    else url.searchParams.delete(PARAM)
+  const selectedId = useUrlParam('doc')
+  const isOpen = selectedId !== null
+  const select = useCallback(
     // Solo abrir añade una entrada: pasar de un documento a otro no llena el historial.
-    if (wasOpen) window.history.replaceState(null, '', url)
-    else window.history.pushState(null, '', url)
-    setSelectedId(id)
-  }, [])
-
+    (id: string | null) => navigate({ doc: id }, { replace: isOpen }),
+    [isOpen],
+  )
   return [selectedId, select] as const
 }

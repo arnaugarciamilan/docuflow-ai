@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 import { exportUrl } from '../api/documents'
 import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { useDocumentList } from '../hooks/useDocuments'
-import { useIngest } from '../hooks/useIngest'
+import type { useIngest } from '../hooks/useIngest'
 import { useSelectedDocument } from '../hooks/useSelectedDocument'
 import { STATUS_LABELS, TYPE_LABELS } from '../lib/format'
 import type { DocumentFilters, SortField, SortOrder } from '../types/api'
@@ -16,7 +16,12 @@ import { UploadDropzone } from './UploadDropzone'
 const PAGE_SIZE = 20
 const NO_FILTERS: DocumentFilters = { search: '', document_type: '', status: '' }
 
-export function DocumentsView() {
+interface DocumentsViewProps {
+  /** Vive en App para que la cola no se pierda al cambiar de pestaña. */
+  ingest: ReturnType<typeof useIngest>
+}
+
+export function DocumentsView({ ingest }: DocumentsViewProps) {
   const [filters, setFilters] = useState(NO_FILTERS)
   const [page, setPage] = useState(1)
   const [sort, setSort] = useState<{ field: SortField; order: SortOrder }>({
@@ -24,7 +29,6 @@ export function DocumentsView() {
     order: 'desc',
   })
   const [selectedId, select] = useSelectedDocument()
-  const ingest = useIngest()
   const { forget } = ingest
 
   const search = useDebouncedValue(filters.search.trim())
@@ -64,7 +68,7 @@ export function DocumentsView() {
   if (data && page > pages) setPage(pages)
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 p-4 md:p-8">
+    <div className="mx-auto max-w-7xl space-y-5 p-4 pb-24 md:p-8 md:pb-24">
       <h1 className="text-2xl font-semibold tracking-tight">Documentos</h1>
 
       <UploadDropzone onFiles={ingest.addFiles} onText={ingest.addText} />

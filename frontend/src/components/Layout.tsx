@@ -40,7 +40,7 @@ export function Layout({ items, current, onNavigate, children }: LayoutProps) {
               className="flex items-center gap-2.5 rounded px-2.5 py-2 text-left font-medium text-muted hover:bg-sunken hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent"
             >
               <Icon className="size-4 shrink-0" aria-hidden />
-              {label}
+              <span className="sr-only sm:not-sr-only">{label}</span>
             </button>
           ))}
         </nav>

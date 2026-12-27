@@ -6,7 +6,7 @@ import {
   useRetryDocument,
   useUpdateDocument,
 } from '../hooks/useDocuments'
-import { documentName, formatPercent, isFinished } from '../lib/format'
+import { documentName, formatPercent, formatSeconds, isFinished } from '../lib/format'
 import type { DocumentDetail, DocumentListItem, DocumentUpdate } from '../types/api'
 import { DocumentPreview } from './DocumentPreview'
 import { PipelineProgress } from './PipelineProgress'
@@ -113,6 +113,8 @@ export function SplitReviewModal({
         {document?.confidence_score != null && (
           <span className="hidden whitespace-nowrap text-muted lg:inline">
             Confianza global {formatPercent(document.confidence_score)}
+            {document.processing_ms !== null &&
+              `, procesado en ${formatSeconds(document.processing_ms)}`}
           </span>
         )}
         <span className="flex-1" />
