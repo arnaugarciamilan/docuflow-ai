@@ -9,6 +9,9 @@ const LABELS: Record<string, string> = {
   years_experience: 'Años de experiencia',
   urgency: 'Urgencia',
   action_required: 'Acción necesaria',
+  ticket_number: 'Número de ticket',
+  duration: 'Duración',
+  notice_period: 'Preaviso',
   due_date: 'Fecha de vencimiento',
 }
 

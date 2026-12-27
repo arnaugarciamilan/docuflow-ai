@@ -141,7 +141,7 @@ function Row({ document, onOpen }: { document: DocumentListItem; onOpen: (id: st
       </td>
       <td className="hidden px-3 py-3 md:table-cell">
         {confidence !== null && (
-          <span className="flex items-center gap-2 tabular-nums">
+          <span className="flex items-center gap-2 whitespace-nowrap tabular-nums">
             <span className="h-1.5 w-12 bg-line" aria-hidden>
               <span
                 className={`block h-full ${TONE_BAR[confidenceTone(confidence)]}`}
