@@ -38,7 +38,9 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     gemini_model: str = Field(default="gemini-3.8-flash", min_length=1)
     # Se usa si el principal está saturado o no responde a tiempo. Vacío lo desactiva.
-    gemini_fallback_model: str | None = "gemini-3.6-flash"
+    gemini_fallback_model: str | None = "gemini-3.5-flash-lite"
+    # Lo que se espera al principal antes de pasar al de reserva. Gemini exige 10 s o más.
+    gemini_primary_timeout_seconds: int = Field(default=20, ge=10, le=600)
     # Más nivel es más lento: para leer documentos basta con "low".
     gemini_thinking_level: Literal["low", "medium", "high"] = "low"
     gemini_timeout_seconds: int = Field(default=45, ge=10, le=600)

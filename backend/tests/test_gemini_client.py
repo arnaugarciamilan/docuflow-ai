@@ -2,6 +2,7 @@ from google.genai import errors, types
 from pytest import mark, raises
 
 from config import get_settings
+from services import gemini_client
 from services.gemini_client import AIServiceError, generate, get_client
 from tests.conftest import model_response
 
@@ -20,12 +21,33 @@ def models_used(gemini):
     return [request["model"] for request in gemini.requests]
 
 
-@mark.parametrize("code", [503, 504])
+@mark.parametrize("code", [429, 503, 504])
 def test_unavailable_model_uses_the_fallback(gemini, code):
     gemini.responses += [api_error(code), OK]
     assert call().text == "ok"
     settings = get_settings()
     assert models_used(gemini) == [settings.gemini_model, settings.gemini_fallback_model]
+
+
+def test_saturated_model_is_skipped_for_a_while(gemini, monkeypatch):
+    gemini.responses += [api_error(504), OK, OK, OK]
+    call()
+    call()
+    settings = get_settings()
+    main, fallback = settings.gemini_model, settings.gemini_fallback_model
+    assert models_used(gemini) == [main, fallback, fallback]
+    monkeypatch.setattr(gemini_client, "_primary_paused_until", 0.0)
+    call()
+    assert models_used(gemini)[-1] == main
+
+
+def test_primary_gets_one_short_attempt(gemini):
+    gemini.responses += [api_error(504), OK]
+    call()
+    first, second = (request["config"].http_options for request in gemini.requests)
+    assert first.timeout == get_settings().gemini_primary_timeout_seconds * 1000
+    assert first.retry_options.attempts == 1
+    assert second is None
 
 
 def test_both_models_fail(gemini):

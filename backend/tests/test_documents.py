@@ -76,7 +76,8 @@ def test_saving_without_approval_repeats_guardrails(client, upload):
 
 
 def test_failed_document_can_be_retried(client, gemini):
-    gemini.responses.append(errors.ClientError(429, {"error": {"message": "quota"}}))
+    quota = errors.ClientError(429, {"error": {"message": "quota"}})
+    gemini.responses += [quota, quota]
     files = [("files", ("a.pdf", PDF))]
     accepted = client.post("/api/documents/upload", files=files).json()["accepted"]
     document = wait_for(client, accepted[0]["id"])

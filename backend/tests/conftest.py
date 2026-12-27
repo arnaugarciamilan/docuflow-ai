@@ -96,6 +96,7 @@ class FakeGemini:
 @pytest.fixture
 def gemini(monkeypatch: pytest.MonkeyPatch) -> FakeGemini:
     fake = FakeGemini()
+    monkeypatch.setattr(gemini_client, "_primary_paused_until", 0.0)
     monkeypatch.setattr(gemini_client, "get_client", lambda: fake)
     return fake
 
