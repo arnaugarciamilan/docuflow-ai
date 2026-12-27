@@ -33,7 +33,7 @@ export function DocumentsTable({ documents, sort, order, onSort, onOpen }: Docum
             <th scope="col" className="py-2 pl-4 font-medium">
               Documento
             </th>
-            <th scope="col" className="hidden px-3 font-medium lg:table-cell">
+            <th scope="col" className="hidden px-3 font-medium xl:table-cell">
               Tipo
             </th>
             <SortHeader field="document_date" className="hidden md:table-cell" {...sortProps}>
@@ -42,7 +42,7 @@ export function DocumentsTable({ documents, sort, order, onSort, onOpen }: Docum
             <SortHeader field="amount" align="right" {...sortProps}>
               Importe
             </SortHeader>
-            <SortHeader field="confidence_score" className="hidden md:table-cell" {...sortProps}>
+            <SortHeader field="confidence_score" className="hidden xl:table-cell" {...sortProps}>
               Confianza
             </SortHeader>
             <th scope="col" className="pr-4 pl-3 font-medium">
@@ -130,7 +130,7 @@ function Row({ document, onOpen }: { document: DocumentListItem; onOpen: (id: st
           </p>
         )}
       </td>
-      <td className="hidden px-3 py-3 whitespace-nowrap lg:table-cell">
+      <td className="hidden px-3 py-3 whitespace-nowrap xl:table-cell">
         {document.document_type && TYPE_LABELS[document.document_type]}
       </td>
       <td className="hidden px-3 py-3 whitespace-nowrap tabular-nums md:table-cell">
@@ -139,7 +139,7 @@ function Row({ document, onOpen }: { document: DocumentListItem; onOpen: (id: st
       <td className="px-3 py-3 text-right font-medium whitespace-nowrap tabular-nums">
         {formatMoney(document.amount, document.currency)}
       </td>
-      <td className="hidden px-3 py-3 md:table-cell">
+      <td className="hidden px-3 py-3 xl:table-cell">
         {confidence !== null && (
           <span className="flex items-center gap-2 whitespace-nowrap tabular-nums">
             <span className="h-1.5 w-12 bg-line" aria-hidden>
