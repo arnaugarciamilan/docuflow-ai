@@ -37,7 +37,11 @@ class Settings(BaseSettings):
     # Google Gemini
     gemini_api_key: SecretStr | None = None
     gemini_model: str = Field(default="gemini-3.8-flash", min_length=1)
-    gemini_timeout_seconds: int = Field(default=90, ge=10, le=600)
+    # Se usa si el principal está saturado o no responde a tiempo. Vacío lo desactiva.
+    gemini_fallback_model: str | None = "gemini-3.6-flash"
+    # Más nivel es más lento: para leer documentos basta con "low".
+    gemini_thinking_level: Literal["low", "medium", "high"] = "low"
+    gemini_timeout_seconds: int = Field(default=45, ge=10, le=600)
 
     # Archivos
     upload_dir: Path = Path("./uploads")
@@ -58,7 +62,7 @@ class Settings(BaseSettings):
     # Analítica
     manual_minutes_per_document: float = Field(default=6.0, ge=0)
 
-    @field_validator("database_url", "gemini_api_key", mode="before")
+    @field_validator("database_url", "gemini_api_key", "gemini_fallback_model", mode="before")
     @classmethod
     def _blank_to_none(cls, value: object) -> object:
         """`CLAVE=` en el .env equivale a no haber definido la clave."""
