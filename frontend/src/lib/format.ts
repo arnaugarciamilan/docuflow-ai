@@ -82,11 +82,21 @@ export function parseAmount(text: string): number | null | undefined {
   if (value.includes(',')) {
     if (!/^-?(\d+|\d{1,3}(\.\d{3})+),\d*$/.test(value)) return undefined
     value = value.replaceAll('.', '').replace(',', '.')
-  } else if (/^-?\d{1,3}(\.\d{3})+$/.test(value)) {
+  } else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(value)) {
     value = value.replaceAll('.', '')
   }
   return /^-?\d+(\.\d*)?$/.test(value) ? Number(value) : undefined
 }
+
+export function formatDuration(minutes: number): string {
+  const total = Math.round(minutes)
+  const hours = Math.floor(total / 60)
+  if (!hours) return `${total} min`
+  return total % 60 ? `${hours} h ${total % 60} min` : `${hours} h`
+}
+
+export const formatSeconds = (milliseconds: number) =>
+  `${(milliseconds / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })} s`
 
 export const documentName = (document: {
   title: string | null
