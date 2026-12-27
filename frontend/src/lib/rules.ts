@@ -65,13 +65,13 @@ export const newCondition = (field: RuleField): DraftCondition => ({
   value: DEFAULT_VALUES[RULE_FIELDS[field].kind],
 })
 
-export function toDraft(rule?: Rule): RuleDraft {
+export function toDraft(rule?: Rule, demo = false): RuleDraft {
   if (!rule) {
     return {
       name: '',
       match_mode: 'all',
       conditions: [newCondition('document_type'), newCondition('amount')],
-      action_type: 'webhook',
+      action_type: demo ? 'internal_test' : 'webhook',
       webhook_url: '',
     }
   }

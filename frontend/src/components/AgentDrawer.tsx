@@ -9,7 +9,7 @@ import { Button, IconButton, Spinner } from './ui'
 const AgentMarkdown = lazy(() => import('./AgentMarkdown'))
 
 const SUGGESTIONS = [
-  '¿Cuánto llevamos gastado en facturas este mes?',
+  '¿Cuánto hemos gastado en facturas y en qué?',
   '¿Hay alguna factura duplicada o con errores?',
   'Resúmeme los perfiles de los currículums recibidos',
 ]

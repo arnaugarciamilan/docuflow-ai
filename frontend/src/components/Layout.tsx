@@ -55,8 +55,23 @@ export function Layout({ items, current, onNavigate, children }: LayoutProps) {
           </IconButton>
         </div>
       </aside>
-      <main className="min-w-0 flex-1">{children}</main>
+      <main className="min-w-0 flex-1">
+        <DemoNotice />
+        {children}
+      </main>
     </div>
+  )
+}
+
+function DemoNotice() {
+  const { data } = useHealth()
+  if (!data?.demo) return null
+  return (
+    <p className="border-b border-line bg-accent-soft px-4 py-2 md:px-8">
+      <strong className="font-semibold">Demo con documentos inventados.</strong> Trabajas en una
+      copia privada que se borra tras un rato sin usarla. No subas documentos reales: los procesa la
+      API de Gemini.
+    </p>
   )
 }
 

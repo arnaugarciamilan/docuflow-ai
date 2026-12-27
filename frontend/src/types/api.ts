@@ -98,6 +98,7 @@ export interface Health {
   using_fallback: boolean
   gemini_configured: boolean
   gemini_model: string
+  demo: boolean
 }
 
 export interface CurrencyTotal {

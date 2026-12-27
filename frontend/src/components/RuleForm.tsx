@@ -1,6 +1,7 @@
 import { Plus, X } from 'lucide-react'
 import { type ReactNode, type SubmitEvent, useEffect, useId, useRef, useState } from 'react'
 import { useSaveRule } from '../hooks/useAutomations'
+import { useHealth } from '../hooks/useDocuments'
 import { TYPE_LABELS } from '../lib/format'
 import {
   type DraftCondition,
@@ -22,7 +23,8 @@ const MAX_CONDITIONS = 10
 /** Se lee como una frase: si se cumplen estas condiciones, entonces haz esto. */
 export function RuleForm({ rule, onClose }: { rule?: Rule; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [draft, setDraft] = useState(() => toDraft(rule))
+  const demo = useHealth().data?.demo ?? false
+  const [draft, setDraft] = useState(() => toDraft(rule, demo))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const save = useSaveRule(rule?.id)
   const notify = useToast()
@@ -138,7 +140,9 @@ export function RuleForm({ rule, onClose }: { rule?: Rule; onClose: () => void }
             }
             className="input"
           >
-            <option value="webhook">Enviar los datos a un webhook</option>
+            <option value="webhook" disabled={demo}>
+              Enviar los datos a un webhook{demo && ' (no disponible en la demo)'}
+            </option>
             <option value="internal_test">Hacer una prueba interna, sin salir a internet</option>
           </select>
           {draft.action_type === 'webhook' && (
