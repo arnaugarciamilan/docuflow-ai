@@ -30,51 +30,54 @@ flowchart LR
 
 ```text
 docuflow-ai/
-├── .gitignore                         Fase 1
-├── ruff.toml                          Fase 2
-├── docker-compose.yml                 Fase 4
-├── README.md                          Fase 4
+├── .gitignore
+├── ruff.toml
+├── docker-compose.yml
+├── README.md
 ├── docs/
-│   └── ARCHITECTURE.md                Fase 1
+│   └── ARCHITECTURE.md
 ├── backend/
-│   ├── .env.example                   Fase 1
-│   ├── requirements.txt               Fase 1
-│   ├── requirements-dev.txt           Fase 2
-│   ├── pytest.ini                     Fase 2
-│   ├── config.py                      Fase 1
-│   ├── database.py                    Fase 1
-│   ├── models.py                      Fase 1
-│   ├── schemas.py                     Fase 1
-│   ├── main.py                        Fase 2
+│   ├── .env.example
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   ├── requirements-dev.txt
+│   ├── pytest.ini
+│   ├── config.py
+│   ├── database.py
+│   ├── models.py
+│   ├── schemas.py
+│   ├── main.py
 │   ├── services/
-│   │   ├── __init__.py                Fase 2
-│   │   ├── gemini_client.py           Fase 2  cliente, reintentos y errores
-│   │   ├── pipeline.py                Fase 2  orquesta cada documento
-│   │   ├── storage.py                 Fase 2  validación de archivos
-│   │   ├── document_service.py        Fase 2  consultas compartidas
-│   │   ├── ai_extractor.py            Fase 2
-│   │   ├── guardrails.py              Fase 2
-│   │   ├── agent_service.py           Fase 2
-│   │   ├── automation_service.py      Fase 2
-│   │   └── export_service.py          Fase 2
-│   ├── tests/                         Fase 2
+│   │   ├── __init__.py
+│   │   ├── gemini_client.py  cliente, reintentos y errores
+│   │   ├── pipeline.py  orquesta cada documento
+│   │   ├── storage.py  validación de archivos
+│   │   ├── document_service.py  consultas compartidas
+│   │   ├── ai_extractor.py
+│   │   ├── guardrails.py
+│   │   ├── agent_service.py
+│   │   ├── automation_service.py
+│   │   └── export_service.py
+│   ├── tests/
 │   └── uploads/                       Se crea al arrancar
 └── frontend/
-    ├── package.json, vite.config.ts, tsconfig*.json, index.html     Fase 3
+    ├── Dockerfile, nginx.conf
+    ├── package.json, vite.config.ts, tsconfig*.json, index.html
     └── src/
-        ├── main.tsx, App.tsx, index.css                             Fase 3
-        ├── types/, api/, hooks/, lib/, test/                        Fase 3
+        ├── main.tsx, App.tsx, index.css
+        ├── types/, api/, hooks/, lib/, test/
         └── components/
-            ├── Layout.tsx, Toaster.tsx, ui.tsx                      Fase 3
-            ├── DocumentsView.tsx, DocumentsTable.tsx                Fase 3
-            ├── UploadDropzone.tsx, IngestQueue.tsx                  Fase 3
-            ├── PipelineProgress.tsx, StatusBadge.tsx                Fase 3
-            ├── SplitReviewModal.tsx, DocumentPreview.tsx            Fase 3
-            ├── ReviewForm.tsx, ConfidenceField.tsx                  Fase 3
-            ├── MetadataEditor.tsx                                   Fase 3
-            ├── AnalyticsView.tsx                                    Fase 4
-            ├── AgentDrawer.tsx                                      Fase 4
-            └── AutomationsView.tsx                                  Fase 4
+            ├── Layout.tsx, Toaster.tsx, ui.tsx
+            ├── DocumentsView.tsx, DocumentsTable.tsx
+            ├── UploadDropzone.tsx, IngestQueue.tsx
+            ├── PipelineProgress.tsx, StatusBadge.tsx
+            ├── SplitReviewModal.tsx, DocumentPreview.tsx
+            ├── ReviewForm.tsx, ConfidenceField.tsx
+            ├── MetadataEditor.tsx
+            ├── AnalyticsView.tsx, HorizontalBars.tsx
+            ├── AgentDrawer.tsx, AgentMarkdown.tsx
+            ├── AgentSources.tsx
+            └── AutomationsView.tsx, RuleForm.tsx, AutomationLogs.tsx
 ```
 
 ## Modelo de datos
@@ -159,6 +162,9 @@ stateDiagram-v2
 | Tipo de archivo según el contenido | La extensión y el tipo que declara el navegador se pueden falsificar. |
 | Webhooks con protección SSRF | Se bloquean redes privadas y se conecta a la IP ya comprobada, sin seguir redirecciones. |
 | Bucle de herramientas manual | Permite validar argumentos, limitar vueltas y mostrar en la interfaz de dónde sale cada cifra. |
+| Razonamiento bajo y modelo de reserva | Con el nivel por defecto, Gemini 3.8 Flash agotaba el tiempo de espera (504). |
+| Una petición por archivo desde la interfaz | El avance y los errores de cada archivo son independientes, aunque la API admite lotes. |
+| Estado de la interfaz en la URL | Se puede enlazar un documento abierto y el botón Atrás funciona. |
 | Logs independientes | Borrar una regla o un documento no borra su historial de ejecuciones. |
 | Fallback a SQLite configurable | Cómodo en local. En producción conviene `DB_FALLBACK_TO_SQLITE=false` para no repartir datos entre dos bases. |
 
