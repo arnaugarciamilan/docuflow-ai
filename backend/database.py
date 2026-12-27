@@ -1,13 +1,12 @@
 """Motor SQLAlchemy, sesiones y fallback automático de PostgreSQL a SQLite."""
 
 import logging
-from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, Literal
 
 from sqlalchemy import Engine, MetaData, create_engine, event, text
 from sqlalchemy.exc import OperationalError
-from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from config import Settings, get_settings
 
@@ -57,7 +56,7 @@ def _configure_sqlite(dbapi_connection: Any, _connection_record: Any) -> None:
         cursor.close()
 
 
-def _create_sqlite_engine(url: str) -> Engine:
+def create_sqlite_engine(url: str) -> Engine:
     engine = create_engine(url, connect_args={"check_same_thread": False})
     event.listen(engine, "connect", _configure_sqlite)
     return engine
@@ -77,11 +76,11 @@ def build_database(settings: Settings) -> DatabaseState:
     """Elige la base de datos disponible comprobando la conexión de verdad."""
     if settings.database_url is None:
         logger.info("DATABASE_URL vacío: se usa SQLite en %s", settings.sqlite_path)
-        return DatabaseState(_create_sqlite_engine(settings.sqlite_url), "sqlite", False)
+        return DatabaseState(create_sqlite_engine(settings.sqlite_url), "sqlite", False)
 
     url = _normalize_postgres_url(settings.database_url.get_secret_value())
     if url.startswith("sqlite"):
-        return DatabaseState(_create_sqlite_engine(url), "sqlite", False)
+        return DatabaseState(create_sqlite_engine(url), "sqlite", False)
     if not url.startswith("postgresql+psycopg://"):
         raise ValueError("DATABASE_URL debe ser una URL de PostgreSQL (psycopg) o de SQLite.")
 
@@ -97,7 +96,7 @@ def build_database(settings: Settings) -> DatabaseState:
         logger.warning(
             "PostgreSQL no disponible (%s). Se usa SQLite en %s", reason, settings.sqlite_path
         )
-        return DatabaseState(_create_sqlite_engine(settings.sqlite_url), "sqlite", True)
+        return DatabaseState(create_sqlite_engine(settings.sqlite_url), "sqlite", True)
 
     logger.info("Conectado a PostgreSQL")
     return DatabaseState(engine, "postgresql", False)
@@ -113,15 +112,3 @@ def init_db() -> None:
     import models  # noqa: F401  (registra los modelos en Base.metadata)
 
     Base.metadata.create_all(bind=engine)
-
-
-def get_db() -> Iterator[Session]:
-    """Dependencia de FastAPI: una sesión por petición, con rollback si algo falla."""
-    session = SessionLocal()
-    try:
-        yield session
-    except Exception:
-        session.rollback()
-        raise
-    finally:
-        session.close()

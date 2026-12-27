@@ -15,6 +15,7 @@ EXTENSIONS = {
     "image/webp": ".webp",
     "text/plain": ".txt",
 }
+SAMPLE_PREFIX = "demo-"
 TEXT_SUFFIXES = {".txt", ".md", ".eml"}
 
 
@@ -91,6 +92,13 @@ def path_for(stored_filename: str) -> Path:
     return get_settings().upload_dir / stored_filename
 
 
+def store_sample(filename: str, data: bytes) -> str:
+    """Guarda un archivo de ejemplo, que comparten todos los visitantes de la demo."""
+    stored_filename = f"{SAMPLE_PREFIX}{filename}"
+    path_for(stored_filename).write_bytes(data)
+    return stored_filename
+
+
 def delete_file(stored_filename: str | None) -> None:
-    if stored_filename:
+    if stored_filename and not stored_filename.startswith(SAMPLE_PREFIX):
         path_for(stored_filename).unlink(missing_ok=True)

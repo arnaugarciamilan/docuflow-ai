@@ -589,3 +589,4 @@ class HealthResponse(BaseModel):
     using_fallback: bool
     gemini_configured: bool
     gemini_model: str
+    demo: bool

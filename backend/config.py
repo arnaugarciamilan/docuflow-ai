@@ -59,10 +59,24 @@ class Settings(BaseSettings):
     webhook_timeout_seconds: float = Field(default=8.0, gt=0, le=30)
     webhook_allow_private_hosts: bool = False
 
+    # Demo pública: copia temporal para cada visitante y uso limitado de la IA
+    demo_mode: bool = False
+    demo_session_minutes: int = Field(default=120, ge=5)
+    demo_max_visitors: int = Field(default=60, ge=1)
+    demo_documents_per_visitor: int = Field(default=5, ge=0)
+    demo_questions_per_visitor: int = Field(default=10, ge=0)
+    demo_documents_per_day: int = Field(default=40, ge=0)
+    demo_questions_per_day: int = Field(default=40, ge=0)
+
+    # Carpeta con el frontend compilado, si lo sirve esta misma aplicación
+    static_dir: Path | None = None
+
     # Analítica
     manual_minutes_per_document: float = Field(default=6.0, ge=0)
 
-    @field_validator("database_url", "gemini_api_key", "gemini_fallback_model", mode="before")
+    @field_validator(
+        "database_url", "gemini_api_key", "gemini_fallback_model", "static_dir", mode="before"
+    )
     @classmethod
     def _blank_to_none(cls, value: object) -> object:
         """`CLAVE=` en el .env equivale a no haber definido la clave."""

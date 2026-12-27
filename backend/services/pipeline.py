@@ -7,7 +7,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 from sqlalchemy import update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from config import get_settings
 from database import SessionLocal
@@ -38,10 +38,10 @@ def stop() -> None:
         _executor = None
 
 
-def submit(document_id: uuid.UUID) -> None:
+def submit(document_id: uuid.UUID, session_factory: sessionmaker[Session]) -> None:
     if _executor is None:
         raise RuntimeError("El pipeline no está iniciado.")
-    _executor.submit(process_document, document_id)
+    _executor.submit(process_document, document_id, session_factory)
 
 
 def recover_interrupted() -> int:
@@ -59,8 +59,8 @@ def recover_interrupted() -> int:
         return result.rowcount
 
 
-def process_document(document_id: uuid.UUID) -> None:
-    with SessionLocal() as session:
+def process_document(document_id: uuid.UUID, session_factory: sessionmaker[Session]) -> None:
+    with session_factory() as session:
         document = session.get(Document, document_id)
         if document is None:
             return

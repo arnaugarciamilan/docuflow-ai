@@ -5,17 +5,21 @@ import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import date
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
+from starlette.middleware.base import RequestResponseEndpoint
 from starlette.requests import Request
 
 from config import get_settings
-from database import database, get_db, init_db
+from database import database, init_db
+from dependencies import DbSession, SessionFactory, Usage, ensure_visitor
 from models import AutomationLog, AutomationRule, Document, utcnow
 from schemas import (
     AgentChatRequest,
@@ -37,7 +41,15 @@ from schemas import (
     RuleToggle,
     TextIngestRequest,
 )
-from services import agent_service, automation_service, export_service, pipeline, storage
+from services import (
+    agent_service,
+    automation_service,
+    demo_service,
+    export_service,
+    pipeline,
+    storage,
+)
+from services.demo_service import DemoLimitError
 from services.document_service import build_dashboard, count_documents, documents_query
 from services.gemini_client import AIServiceError
 from services.guardrails import apply_guardrails
@@ -58,9 +70,13 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     interrupted = pipeline.recover_interrupted()
     if interrupted:
         logger.warning("%d documentos quedaron a medias en el último cierre", interrupted)
+    if settings.demo_mode:
+        await run_in_threadpool(demo_service.start)
     pipeline.start()
     yield
     pipeline.stop()
+    if settings.demo_mode:
+        demo_service.stop()
 
 
 app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
@@ -73,12 +89,27 @@ app.add_middleware(
 )
 automation_service.register_internal_app(app)
 
-DbSession = Annotated[Session, Depends(get_db)]
-
 
 @app.exception_handler(AIServiceError)
 async def handle_ai_error(_request: Request, exc: AIServiceError) -> JSONResponse:
     return JSONResponse({"detail": str(exc)}, status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
+@app.exception_handler(DemoLimitError)
+async def handle_demo_limit(_request: Request, exc: DemoLimitError) -> JSONResponse:
+    return JSONResponse({"detail": str(exc)}, status_code=status.HTTP_429_TOO_MANY_REQUESTS)
+
+
+@app.middleware("http")
+async def add_headers(request: Request, call_next: RequestResponseEndpoint) -> Response:
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    if request.url.path.startswith("/assets/"):
+        # El nombre de estos archivos cambia con su contenido.
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    return response
 
 
 def find_document(document_id: uuid.UUID, session: DbSession) -> Document:
@@ -111,6 +142,7 @@ def health() -> HealthResponse:
         using_fallback=database.using_fallback,
         gemini_configured=settings.gemini_configured,
         gemini_model=settings.gemini_model,
+        demo=settings.demo_mode,
     )
 
 
@@ -123,13 +155,19 @@ def health() -> HealthResponse:
     status_code=status.HTTP_202_ACCEPTED,
     tags=["Documentos"],
 )
-def upload_documents(files: Annotated[list[UploadFile], File()], session: DbSession) -> Any:
+def upload_documents(
+    files: Annotated[list[UploadFile], File()],
+    session: DbSession,
+    session_factory: SessionFactory,
+    usage: Usage,
+) -> Any:
     """Acepta un lote. El proceso sigue en segundo plano; consulta `pipeline_stage`."""
     if len(files) > settings.max_files_per_batch:
         raise HTTPException(
             status.HTTP_413_CONTENT_TOO_LARGE,
             f"Máximo {settings.max_files_per_batch} archivos por lote.",
         )
+    usage.consume("documents", len(files))
     accepted: list[Document] = []
     rejected: list[RejectedFile] = []
     for file in files:
@@ -151,13 +189,14 @@ def upload_documents(files: Annotated[list[UploadFile], File()], session: DbSess
         session.add(document)
         accepted.append(document)
     session.commit()
+    usage.refund("documents", len(rejected))
 
     response = IngestResponse(
         accepted=[DocumentListItem.model_validate(document) for document in accepted],
         rejected=rejected,
     )
     for document in accepted:
-        pipeline.submit(document.id)
+        pipeline.submit(document.id, session_factory)
     return response
 
 
@@ -167,7 +206,10 @@ def upload_documents(files: Annotated[list[UploadFile], File()], session: DbSess
     status_code=status.HTTP_202_ACCEPTED,
     tags=["Documentos"],
 )
-def ingest_text(body: TextIngestRequest, session: DbSession) -> Any:
+def ingest_text(
+    body: TextIngestRequest, session: DbSession, session_factory: SessionFactory, usage: Usage
+) -> Any:
+    usage.consume("documents")
     data = body.text.encode("utf-8")
     document = Document(
         source_type="text",
@@ -180,7 +222,7 @@ def ingest_text(body: TextIngestRequest, session: DbSession) -> Any:
     session.add(document)
     session.commit()
     response = DocumentListItem.model_validate(document)
-    pipeline.submit(document.id)
+    pipeline.submit(document.id, session_factory)
     return response
 
 
@@ -265,14 +307,17 @@ def update_document(body: DocumentUpdate, document: CurrentDocument, session: Db
     status_code=status.HTTP_202_ACCEPTED,
     tags=["Documentos"],
 )
-def retry_document(document: CurrentDocument, session: DbSession) -> Any:
+def retry_document(
+    document: CurrentDocument, session: DbSession, session_factory: SessionFactory, usage: Usage
+) -> Any:
     if document.pipeline_stage != "failed":
         raise HTTPException(status.HTTP_409_CONFLICT, "Solo se reintentan documentos con error.")
+    usage.consume("documents")
     document.pipeline_stage = "uploading"
     document.error_message = None
     session.commit()
     response = DocumentListItem.model_validate(document)
-    pipeline.submit(document.id)
+    pipeline.submit(document.id, session_factory)
     return response
 
 
@@ -297,7 +342,8 @@ def dashboard(session: DbSession) -> Any:
 
 
 @app.post("/api/agent/chat", response_model=AgentChatResponse, tags=["Agente"])
-def agent_chat(body: AgentChatRequest, session: DbSession) -> Any:
+def agent_chat(body: AgentChatRequest, session: DbSession, usage: Usage) -> Any:
+    usage.consume("questions")
     return agent_service.chat(session, body)
 
 
@@ -305,6 +351,11 @@ def agent_chat(body: AgentChatRequest, session: DbSession) -> Any:
 
 
 def _apply_rule(rule: AutomationRule, body: RuleCreate) -> None:
+    if settings.demo_mode and body.action_type == "webhook":
+        # Sin esto, cualquiera podría usar la demo para enviar peticiones a terceros.
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "En la demo pública solo se permiten pruebas internas."
+        )
     for name, value in body.model_dump(mode="json").items():
         setattr(rule, name, value)
 
@@ -389,3 +440,30 @@ def list_logs(
 def receive_test_webhook(payload: dict[str, Any]) -> dict[str, Any]:
     """Destino de las reglas de tipo `internal_test`: confirma lo que ha recibido."""
     return {"received": True, "event": payload.get("event")}
+
+
+# --- Frontend ---------------------------------------------------------------
+
+
+def mount_frontend(target: FastAPI, folder: Path) -> None:
+    """Sirve la interfaz compilada, para desplegar todo en un solo servicio."""
+    root = folder.resolve()
+    target.mount("/assets", StaticFiles(directory=root / "assets"))
+
+    @target.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
+    def frontend(path: str, request: Request) -> FileResponse:
+        if path == "api" or path.startswith("api/"):
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Ruta no encontrada.")
+        file = (root / path).resolve()
+        if path and file.is_relative_to(root) and file.is_file():
+            return FileResponse(file)
+        response = FileResponse(root / "index.html", headers={"Cache-Control": "no-cache"})
+        if settings.demo_mode:
+            # Antes de las llamadas a la API, que salen en paralelo y crearían varias copias.
+            ensure_visitor(request, response)
+        return response
+
+
+# Al final: la ruta comodín solo recibe lo que no ha encontrado antes.
+if settings.static_dir is not None:
+    mount_frontend(app, settings.static_dir)

@@ -8,6 +8,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY *.py ./
 COPY services ./services
+COPY demo ./demo
 
 # La API no se ejecuta como root. /data guarda los archivos subidos.
 RUN useradd --system app && mkdir /data && chown app /data
