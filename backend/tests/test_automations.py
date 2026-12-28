@@ -80,6 +80,50 @@ def test_only_active_matching_rules_run(client, upload):
     assert logs[0]["status_code"] == 200
 
 
+def rule_names(client):
+    return [log["rule_name"] for log in client.get("/api/automations/logs").json()["items"]]
+
+
+REVIEW = {"field": "needs_review", "operator": "eq", "value": True}
+
+
+@mark.parametrize("approve", [True, False])
+def test_flagged_document_waits_for_review(client, upload, receiver, allow_private, approve):
+    url, received = receiver
+    create_rule(client, action_type="webhook", webhook_url=f"{url}/hook")
+    create_rule(client, name="Pendientes", conditions=[REVIEW])
+    document = upload(amount=1500.0)
+    # El aviso de revisión pendiente sale al momento y, en la misma tanda, nada más.
+    assert [log["rule_name"] for log in wait_for_logs(client, 1)] == ["Pendientes"]
+    assert received == []
+
+    body = {"amount": 1210.0, "approve": approve}
+    client.patch(f"/api/documents/{document['id']}", json=body)
+    assert len(wait_for_logs(client, 2)) == 2
+    sent = received[0]["body"]["document"]
+    assert (sent["amount"], sent["needs_review"]) == (1210.0, False)
+    assert sent["status"] == ("verified" if approve else "auto_approved")
+
+
+def test_rule_that_excludes_pending_documents_also_waits(client, upload):
+    create_rule(client, match_mode="any", conditions=[HIGH_AMOUNT[1], REVIEW | {"value": False}])
+    create_rule(client, name="Pendientes", conditions=[REVIEW])
+    upload(amount=1500.0)
+    assert [log["rule_name"] for log in wait_for_logs(client, 1)] == ["Pendientes"]
+
+
+def test_each_rule_is_delivered_once_per_document(client, upload):
+    create_rule(client)
+    url = f"/api/documents/{upload()['id']}"
+    wait_for_logs(client, 1)
+    # Una corrección posterior lo devuelve a revisión y se vuelve a aprobar.
+    assert client.patch(url, json={"amount": 1500.0, "approve": False}).json()["needs_review"]
+    create_rule(client, name="Nueva")
+    client.patch(url, json={"approve": True})
+    wait_for_logs(client, 2)
+    assert sorted(rule_names(client)) == ["Importe alto", "Nueva"]
+
+
 def test_missing_value_never_matches(client, upload):
     create_rule(client, conditions=[{"field": "amount", "operator": "neq", "value": 5}])
     create_rule(

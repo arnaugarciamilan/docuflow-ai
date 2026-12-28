@@ -165,6 +165,8 @@ stateDiagram-v2
 | Retención de IRPF en la validación | Una factura de un profesional suma base + IVA − IRPF. Sin tenerlo en cuenta, todas parecerían erróneas. |
 | Validación en serie | La extracción va en paralelo, pero los guardrails se ejecutan de uno en uno: así se detectan dos facturas iguales del mismo lote. |
 | Tipo de archivo según el contenido | La extensión y el tipo que declara el navegador se pueden falsificar. |
+| Las reglas esperan a la revisión | Un documento con alertas puede tener datos erróneos: el webhook se envía al resolverlas. Solo salen antes las reglas que piden «Necesita revisión». Cada regla se entrega una vez por documento. |
+| Confianza por campo en los guardrails | Una confianza global alta puede esconder un importe dudoso. Si una persona corrige el campo, su puntuación se descarta. |
 | Webhooks con protección SSRF | Se bloquean redes privadas y se conecta a la IP ya comprobada, sin seguir redirecciones. |
 | Bucle de herramientas manual | Permite validar argumentos, limitar vueltas y mostrar en la interfaz de dónde sale cada cifra. |
 | Razonamiento bajo y modelo de reserva | Con el nivel por defecto, Gemini 3.8 Flash agotaba el tiempo de espera (504). |

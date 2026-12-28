@@ -41,7 +41,8 @@ def test_sample_documents_show_each_guardrail(demo):
         detail = demo.get(f"/api/documents/{item['id']}").json()
         assert detail["raw_text"] or demo.get(detail["file_url"]).status_code == 200
     logs = demo.get("/api/automations/logs").json()
-    assert logs["total"] == 6
+    # El duplicado también supera los 1.000 €, pero espera a que alguien lo revise.
+    assert logs["total"] == 5
     assert all(log["success"] for log in logs["items"])
 
 

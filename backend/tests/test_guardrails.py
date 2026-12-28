@@ -58,6 +58,47 @@ def test_confidence_threshold(upload, score, flagged):
     assert upload(confidence_score=score)["needs_review"] is flagged
 
 
+def confidences(**overrides):
+    return {"entity_name": 0.98, "document_date": 0.97, "amount": 0.99, "category": 0.8} | overrides
+
+
+@mark.parametrize(("score", "flagged"), [(0.78, False), (0.77, True)])
+def test_doubtful_critical_field_needs_review(upload, score, flagged):
+    document = upload(field_confidences=confidences(amount=score))
+    assert document["needs_review"] is flagged
+
+
+def test_doubtful_fields_are_listed(upload):
+    document = upload(field_confidences=confidences(document_date=0.4, amount=0.1))
+    assert document["anomalies"] == [
+        "Datos con confianza baja: fecha (40 %), importe total (10 %) (mínimo 78 %)"
+    ]
+
+
+def test_doubtful_optional_or_missing_fields_are_ignored(upload):
+    assert not upload(field_confidences=confidences(category=0.1))["needs_review"]
+    # Un currículum no necesita fecha ni importe.
+    values = {"document_type": "curriculum", "entity_name": "Ana Ruiz", "amount": None}
+    scores = confidences(document_date=0.1, amount=0.0)
+    assert not upload(field_confidences=scores, **values)["needs_review"]
+    missing = upload(
+        document_date=None,
+        field_confidences=confidences(document_date=0.0),
+        metadata={"invoice_number": "F-2"},
+    )
+    assert missing["anomalies"] == ["Faltan datos obligatorios: fecha"]
+
+
+def test_corrected_field_is_no_longer_doubtful(client, upload):
+    document = upload(amount=1200.0, field_confidences=confidences(document_date=0.4, amount=0.1))
+    url = f"/api/documents/{document['id']}"
+    # Reenviar la fecha sin cambiarla no cuenta como corrección.
+    body = {"approve": False, "amount": 1210.0, "document_date": document["document_date"]}
+    saved = client.patch(url, json=body).json()
+    assert saved["anomalies"] == ["Datos con confianza baja: fecha (40 %) (mínimo 78 %)"]
+    assert "amount" not in saved["field_confidences"]
+
+
 def test_missing_critical_fields(upload):
     document = upload(entity_name=None, document_date=None)
     assert document["anomalies"] == ["Faltan datos obligatorios: entidad, fecha"]

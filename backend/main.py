@@ -283,11 +283,23 @@ def read_document_file(document: CurrentDocument) -> FileResponse:
 
 
 @app.patch("/api/documents/{document_id}", response_model=DocumentRead, tags=["Documentos"])
-def update_document(body: DocumentUpdate, document: CurrentDocument, session: DbSession) -> Any:
-    """Guarda correcciones. Con `approve` se verifica; sin él se repiten los guardrails."""
+def update_document(
+    body: DocumentUpdate,
+    document: CurrentDocument,
+    session: DbSession,
+    session_factory: SessionFactory,
+) -> Any:
+    """Guarda correcciones. Con `approve` se verifica; sin él se repiten los guardrails.
+
+    Al resolver una revisión pendiente se disparan las reglas que estaban en espera.
+    """
     if document.pipeline_stage != "saved":
         raise HTTPException(status.HTTP_409_CONFLICT, "El documento aún no se ha procesado.")
+    was_pending = document.needs_review
     for name, value in body.changes().items():
+        if getattr(document, name) != value:
+            # La confianza era del valor de la IA, no del que ha escrito la persona.
+            document.field_confidences.pop(name, None)
         setattr(document, name, value)
     if body.approve:
         document.resolved_anomalies = [*document.resolved_anomalies, *document.anomalies]
@@ -298,6 +310,8 @@ def update_document(body: DocumentUpdate, document: CurrentDocument, session: Db
         document.verified_at = None
         apply_guardrails(session, document)
     session.commit()
+    if was_pending and not document.needs_review:
+        pipeline.submit_automations(document.id, session_factory)
     return document
 
 

@@ -30,6 +30,7 @@ def run_guardrails(session: Session, document: Document) -> list[str]:
         check_invoice_math(document),
         check_duplicate(session, document),
         check_confidence(document),
+        check_field_confidence(document),
         check_missing_fields(document),
     )
     return [anomaly for anomaly in checks if anomaly is not None]
@@ -128,6 +129,21 @@ def check_confidence(document: Document) -> str | None:
     if score >= threshold:
         return None
     return f"Confianza baja: {score * 100:.0f} % (mínimo {threshold * 100:.0f} %)"
+
+
+def check_field_confidence(document: Document) -> str | None:
+    """Una confianza global alta puede esconder un dato obligatorio dudoso."""
+    threshold = get_settings().confidence_threshold
+    scores = document.field_confidences or {}
+    doubtful = [
+        f"{FIELD_LABELS[name]} ({scores[name] * 100:.0f} %)"
+        for name in CRITICAL_FIELDS.get(document.document_type or "otro", ())
+        # Los que faltan ya los señala check_missing_fields.
+        if getattr(document, name) is not None and scores.get(name, 1.0) < threshold
+    ]
+    if not doubtful:
+        return None
+    return f"Datos con confianza baja: {', '.join(doubtful)} (mínimo {threshold * 100:.0f} %)"
 
 
 def check_missing_fields(document: Document) -> str | None:

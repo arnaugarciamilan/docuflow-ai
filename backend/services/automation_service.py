@@ -244,10 +244,34 @@ def _execute(
     return logs
 
 
+def _asks_for_review(rule: AutomationRule, document: Document) -> bool:
+    """La regla pide avisar justo de los documentos pendientes de revisión."""
+    conditions = [RuleCondition.model_validate(condition) for condition in rule.conditions]
+    return any(
+        condition.field == "needs_review" and condition_matches(condition, document)
+        for condition in conditions
+    )
+
+
 def run_automations(session: Session, document: Document) -> list[AutomationLog]:
-    """Dispara todas las reglas activas que cumple un documento recién guardado."""
+    """Dispara las reglas activas que cumple un documento, al procesarlo o al revisarlo.
+
+    Los datos pendientes de revisión pueden ser erróneos, así que no salen hasta que se
+    resuelven. La excepción son las reglas que piden avisar de esa revisión pendiente.
+    """
     active = session.scalars(select(AutomationRule).where(AutomationRule.is_active.is_(True)))
     rules = [rule for rule in active if rule_matches(rule, document)]
+    if document.needs_review:
+        rules = [rule for rule in rules if _asks_for_review(rule, document)]
+    # Un documento puede pasar por aquí más de una vez: cada regla se entrega una sola.
+    delivered = set(
+        session.scalars(
+            select(AutomationLog.rule_id).where(
+                AutomationLog.document_id == document.id, AutomationLog.success.is_(True)
+            )
+        )
+    )
+    rules = [rule for rule in rules if rule.id not in delivered]
     if not rules:
         return []
     return _execute(session, rules, serialize_document(document), "document.processed", document)

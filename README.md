@@ -11,13 +11,14 @@ revisa solo lo que no cuadra.
 - **Extracción multimodal.** Lee PDF, imágenes y texto con Gemini y devuelve datos tipados
   mediante structured outputs. Admite varios archivos a la vez y muestra el avance de cada uno.
 - **Guardrails deterministas.** Comprueba que los importes cuadren (también con retención de
-  IRPF), busca duplicados y marca los datos que faltan o con poca confianza.
+  IRPF), busca duplicados y marca los datos que faltan o con poca confianza, campo a campo.
 - **Revisión humana.** Pantalla dividida con el original y los datos, confianza por campo,
   anomalías e historial de lo ya resuelto.
 - **Agente analítico.** Responde preguntas sobre los documentos con function calling. Las
   cifras salen de consultas a la base de datos, y cada respuesta muestra cuáles se hicieron.
 - **Automatizaciones.** Reglas del tipo «si es una factura de más de 1.000 €, avisa a este
-  webhook», con un historial de lo enviado y lo recibido.
+  webhook», con un historial de lo enviado y lo recibido. Si un documento necesita revisión,
+  sus datos no salen hasta que alguien la resuelve.
 - **Dashboard y exportación.** Gasto por categoría, tasa de automatización, y descarga en
   Excel o CSV.
 
@@ -116,7 +117,7 @@ Las opciones están comentadas en [`backend/.env.example`](backend/.env.example)
 | --- | --- |
 | `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | Modelo principal y el que se usa si está saturado |
 | `GEMINI_THINKING_LEVEL` | Más nivel, más lento. `low` basta para leer documentos |
-| `CONFIDENCE_THRESHOLD` | Confianza mínima para no pedir revisión |
+| `CONFIDENCE_THRESHOLD` | Confianza mínima, global y de cada dato obligatorio, para no pedir revisión |
 | `WEBHOOK_ALLOW_PRIVATE_HOSTS` | Permite webhooks a la red local, por ejemplo a un n8n propio |
 | `MANUAL_MINUTES_PER_DOCUMENT` | Minutos por documento para estimar el tiempo ahorrado |
 

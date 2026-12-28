@@ -149,7 +149,7 @@ export function RuleForm({ rule, onClose }: { rule?: Rule; onClose: () => void }
             <Field
               label="URL del webhook"
               error={errors.webhook_url}
-              hint="Recibirá un POST con los datos del documento en JSON."
+              hint="Recibirá un POST con los datos del documento en JSON. Si el documento necesita revisión, se envía al resolverla."
             >
               {(props) => (
                 <input

@@ -44,6 +44,13 @@ def submit(document_id: uuid.UUID, session_factory: sessionmaker[Session]) -> No
     _executor.submit(process_document, document_id, session_factory)
 
 
+def submit_automations(document_id: uuid.UUID, session_factory: sessionmaker[Session]) -> None:
+    """Dispara las reglas en segundo plano: un webhook lento no debe frenar la revisión."""
+    if _executor is None:
+        raise RuntimeError("El pipeline no está iniciado.")
+    _executor.submit(_run_automations, document_id, session_factory)
+
+
 def recover_interrupted() -> int:
     """Marca como fallidos los documentos a medias tras un reinicio, para poder reintentarlos."""
     with SessionLocal() as session:
@@ -77,7 +84,15 @@ def process_document(document_id: uuid.UUID, session_factory: sessionmaker[Sessi
             _mark_failed(session, document_id, message)
             return
 
-        # El documento ya está guardado: un fallo aquí no debe marcarlo como erróneo.
+    _run_automations(document_id, session_factory)
+
+
+def _run_automations(document_id: uuid.UUID, session_factory: sessionmaker[Session]) -> None:
+    """El documento ya está guardado: un fallo aquí no debe marcarlo como erróneo."""
+    with session_factory() as session:
+        document = session.get(Document, document_id)
+        if document is None:
+            return
         try:
             automation_service.run_automations(session, document)
         except Exception:
