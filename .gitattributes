@@ -1,0 +1,6 @@
+# Finales de línea LF en todos los equipos. Sin esto, Git para Windows trata los PDF como
+# texto y puede dañarlos al descargarlos.
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.jpg binary
