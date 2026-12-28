@@ -4,6 +4,9 @@ Plataforma que convierte facturas, currículums, contratos y correos en datos fi
 lee el documento, unas reglas deterministas en Python comprueban el resultado y una persona
 revisa solo lo que no cuadra.
 
+**[Probar la demo](https://docuflow-ai-3tn7.onrender.com)**: no pide registro. Si lleva un rato sin visitas, tarda
+alrededor de un minuto en despertar.
+
 ![Revisión de una factura cuyo total no coincide con la suma](docs/img/revision.png)
 
 ## Qué hace
@@ -127,6 +130,9 @@ Las opciones están comentadas en [`backend/.env.example`](backend/.env.example)
 cd backend && pip install -r requirements-dev.txt && pytest && ruff check .
 cd frontend && npm test && npm run lint && npm run build
 ```
+
+GitHub Actions los ejecuta en cada cambio, con SQLite y con PostgreSQL, y comprueba que la
+imagen de Docker arranca.
 
 Los tests del backend simulan Gemini, pero usan base de datos, API y servidor de webhooks
 reales. Con `TEST_DATABASE_URL` se ejecutan sobre PostgreSQL; usa una base de datos vacía,
